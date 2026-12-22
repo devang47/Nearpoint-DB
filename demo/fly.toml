@@ -1,0 +1,24 @@
+# fly deploy settings; demo/README.md has the command. The data is inside
+# the image, so there is no volume and a stopped machine loses nothing.
+
+[http_service]
+internal_port = 7700
+force_https = true
+auto_stop_machines = "stop" # nothing to pay for CPU and RAM while idle
+auto_start_machines = true
+min_machines_running = 0
+
+[http_service.concurrency]
+type = "requests"
+soft_limit = 25
+hard_limit = 50
+
+[[http_service.checks]]
+path = "/health"
+interval = "30s"
+timeout = "5s"
+grace_period = "20s"
+
+[[vm]]
+size = "shared-cpu-1x"
+memory = "1gb"

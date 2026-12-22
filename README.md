@@ -89,7 +89,8 @@ docker run -p 127.0.0.1:7700:7700 -v nearpoint:/data nearpoint
 
 Every endpoint, flag and error is in [`docs/api.md`](docs/api.md);
 filters in [`docs/filters.md`](docs/filters.md). A stdlib-only Python
-client is in `clients/python/`.
+client is in `clients/python/`. [`demo/`](demo/README.md) is a small website
+on top of it: describe a movie, get the closest plots.
 
 ### Benchmarks
 
@@ -129,7 +130,8 @@ design.
 | `crates/index` | `Index` trait; flat, HNSW, IVF-PQ, billion mode |
 | `crates/storage` | WAL, segment and billion file formats, mmap, checksums |
 | `crates/engine` | collections, segments, compaction, deletes, filters |
-| `crates/server` | HTTP API binary; `loadtest` and `bigload` |
+| `crates/server` | HTTP API binary; `loadtest`, `bigload` and `demo` |
+| `demo/` | movie search demo: page, embedding script, data steps |
 | `crates/bench` | recall/latency harness, dataset loaders, `billion` tool |
 | `clients/python` | stdlib-only client |
 | `tools/` | dataset downloader, streaming 1B build |

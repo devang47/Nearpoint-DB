@@ -1,9 +1,7 @@
 *
 !Cargo.toml
 !Cargo.lock
-!rust-toolchain.toml
 !clippy.toml
 !crates
-!demo
+!demo/index.html
 **/.DS_Store
-demo/node_modules

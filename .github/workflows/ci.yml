@@ -16,3 +16,11 @@ jobs:
           curl -sf localhost:7700/health # the tests skip, not fail, without a server
           python3 clients/python/test_nearpoint.py -v
           kill %1
+  linux:
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm] # the container's architectures (ADR 0015)
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --workspace --locked

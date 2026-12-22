@@ -15,6 +15,20 @@ Format:
 
 <!-- new entries go directly below this line -->
 
+## 2026-12-23 — Movie search demo, image publishing, Linux CI
+- **What:**
+  - `demo/` (page, embedding script, Fly.io config) and the `demo` binary
+    in `crates/server`: describe a film, get the closest plots. Serves one
+    bounded search route, not the database API. Dockerfile target `demo`.
+  - `.github/workflows/image.yml` publishes the server image to ghcr.io
+    for amd64 and arm64 on a `v*` tag; CI runs the tests on Linux for both.
+  - The image no longer downloads rustfmt and clippy to build.
+  - `cargo run -p server` works again (`default-run`): with several
+    binaries in the crate, the documented command failed.
+- **Why:** let readers try Nearpoint without a Mac or a Rust toolchain.
+  `docs/adr/0016-movie-demo.md`. All tests pass on Linux arm64 and amd64
+  (emulated), and the Python client's tests pass against both images.
+
 ## 2026-12-23 — Linux build and container image
 - **What:** Linux versions of the `storage::sys` memory calls (from
   `/proc/self/status`), a `Dockerfile` and `.dockerignore` for the server,
