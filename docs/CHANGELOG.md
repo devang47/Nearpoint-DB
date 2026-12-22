@@ -15,6 +15,13 @@ Format:
 
 <!-- new entries go directly below this line -->
 
+## 2026-12-23 — Linux build and container image
+- **What:** Linux versions of the `storage::sys` memory calls (from
+  `/proc/self/status`), a `Dockerfile` and `.dockerignore` for the server,
+  README and docs/api.md notes.
+- **Why:** the server only compiled on macOS, so trying it needed an Apple
+  Silicon Mac and a Rust toolchain. `docs/adr/0015-linux-container.md`.
+
 ## 2026-11-02 — Pre-publish review, part 2: the remaining findings
 - **What:**
   - storage: one copy of `le_u32`/`le_u64`, `sync_dir`, `tmp_path` and

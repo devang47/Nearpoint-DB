@@ -54,7 +54,7 @@ read-only "billion mode" serves 1B vectors from the same machine.
 
 The ANN algorithms (HNSW, k-means, PQ, IVF, fast-scan) and the SIMD
 distance kernels are written by hand; no vector-search crates. Design
-decisions are in [`docs/adr/`](docs/adr/) (14 ADRs), every on-disk format
+decisions are in [`docs/adr/`](docs/adr/) (15 ADRs), every on-disk format
 in [`docs/formats/`](docs/formats/) (versioned, magic + CRC32).
 
 ## Quickstart
@@ -77,6 +77,14 @@ curl -XPOST $B/collections/demo/points -H 'content-type: application/json' \
 curl -XPOST $B/collections/demo/search -H 'content-type: application/json' \
      -d '{"vector": [1, 0.1, 0], "k": 5, "filter": {"eq": {"color": "red"}}, "with_payload": true}'
 curl $B/metrics
+```
+
+Or in a container, on Linux or any machine with Docker (slower than the
+numbers above, which are native Apple Silicon builds; ADR 0015):
+
+```sh
+docker build -t nearpoint .
+docker run -p 127.0.0.1:7700:7700 -v nearpoint:/data nearpoint
 ```
 
 Every endpoint, flag and error is in [`docs/api.md`](docs/api.md);

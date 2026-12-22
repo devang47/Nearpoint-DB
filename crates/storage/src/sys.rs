@@ -1,7 +1,9 @@
-//! OS interfaces std doesn't expose. macOS only: the project targets one
-//! Mac mini (AGENTS.md).
+//! OS interfaces std doesn't expose. The project targets one Mac mini
+//! (AGENTS.md); the Linux versions exist so the server runs in a
+//! container (docs/adr/0015), and benchmarks stay macOS only.
 
 use std::io;
+#[cfg(target_os = "macos")]
 use std::mem::MaybeUninit;
 
 /// High-water marks of this process's memory use, in bytes.
@@ -70,6 +72,72 @@ pub fn set_nocache(f: &std::fs::File) -> io::Result<()> {
         return Err(io::Error::last_os_error());
     }
     Ok(())
+}
+
+/// Linux has no phys_footprint. The closest match is anonymous memory,
+/// resident or swapped: like phys_footprint it leaves out clean file
+/// pages. Its peak isn't tracked, so `phys_footprint` here is the peak
+/// RSS, which can overstate it by the mapped segment pages.
+#[cfg(target_os = "linux")]
+pub fn peak_memory() -> io::Result<PeakMemory> {
+    let status = std::fs::read_to_string("/proc/self/status")?;
+    let rss = status_bytes(&status, "VmHWM")?;
+    Ok(PeakMemory {
+        rss,
+        phys_footprint: rss,
+    })
+}
+
+/// Anonymous memory of this process now, resident or swapped, in bytes.
+#[cfg(target_os = "linux")]
+pub fn phys_footprint() -> io::Result<u64> {
+    let status = std::fs::read_to_string("/proc/self/status")?;
+    Ok(status_bytes(&status, "RssAnon")? + status_bytes(&status, "VmSwap")?)
+}
+
+/// `F_NOCACHE` has no Linux equivalent for plain reads. An error, not a
+/// no-op: a benchmark that needs it would report wrong numbers.
+#[cfg(target_os = "linux")]
+pub fn set_nocache(_: &std::fs::File) -> io::Result<()> {
+    Err(io::Error::new(
+        io::ErrorKind::Unsupported,
+        "uncached reads (F_NOCACHE) need macOS",
+    ))
+}
+
+/// The value of `key` in `/proc/self/status` text (`VmHWM:   1234 kB`).
+#[cfg(any(target_os = "linux", test))]
+fn status_bytes(status: &str, key: &str) -> io::Result<u64> {
+    status
+        .lines()
+        .find_map(|l| l.strip_prefix(key)?.strip_prefix(':'))
+        .and_then(|v| v.trim().strip_suffix(" kB")?.parse::<u64>().ok())
+        .map(|kib| kib << 10)
+        .ok_or_else(|| io::Error::other(format!("no {key} in /proc/self/status")))
+}
+
+#[cfg(test)]
+mod status_tests {
+    use super::*;
+
+    #[test]
+    fn reads_proc_status_fields() {
+        let s = "Name:\tserver\nVmHWM:\t    2048 kB\nRssAnon:\t      16 kB\nVmSwap:\t       0 kB\n";
+        assert_eq!(status_bytes(s, "VmHWM").unwrap(), 2048 << 10);
+        assert_eq!(status_bytes(s, "VmSwap").unwrap(), 0);
+        assert!(status_bytes(s, "Rss").is_err()); // not a prefix match
+        assert!(status_bytes(s, "VmPeak").is_err());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_memory_grows_with_touched_allocation() {
+        const MB: u64 = 1 << 20;
+        let buf = vec![1u8; 64 * MB as usize];
+        std::hint::black_box(&buf);
+        assert!(phys_footprint().unwrap() >= 64 * MB);
+        assert!(peak_memory().unwrap().rss >= 64 * MB);
+    }
 }
 
 #[cfg(all(test, target_os = "macos"))]
