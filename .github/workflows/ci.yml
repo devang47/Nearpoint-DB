@@ -24,20 +24,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cargo test --workspace --locked
-  # The movie demo (ADR 0016), once the tests pass on main. The repository
-  # variable FLY_DEPLOY turns it on: demo/README.md has the one-time setup.
+  # The movie demo (ADR 0016), once the tests pass on main. The hook can only
+  # start a Vercel build of main; demo/README.md says how it was set up.
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.FLY_DEPLOY == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'devang47/Nearpoint-DB'
     needs: [check, linux]
     runs-on: ubuntu-24.04
-    concurrency: deploy-demo # one at a time
-    env:
-      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-      IMAGE: registry.fly.io/nearpoint-demo
     steps:
-      - uses: actions/checkout@v4
-      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
-      - run: flyctl auth docker
-      - run: docker buildx build --target demo --build-context "movies=docker-image://$IMAGE:movies-1" -t "$IMAGE:$GITHUB_SHA" --push .
-      - run: flyctl deploy -c demo/fly.toml --image "$IMAGE:$GITHUB_SHA" --ha=false
-      - run: curl -sf --retry 10 --retry-all-errors https://nearpoint-demo.fly.dev/health
+      - run: curl -sSf -o /dev/null -X POST "$HOOK"
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}

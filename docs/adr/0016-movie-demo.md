@@ -23,11 +23,12 @@ data is the CMU Movie Summary Corpus (42,306 plots, CC BY-SA).
 - **IVF-PQ without exact vectors** (`demo/collection.json`), though
   280,325 passages would fit HNSW: half the memory (409 against 843 MB
   phys_footprint on the Mac) for the same results, and 205 MB on disk.
-- **The data is baked into the image** (Dockerfile target `demo`). There
-  is nothing to back up, and a machine can stop when idle.
-- **CI deploys `main` to Fly.io after the tests pass.** The data comes from
-  a data-only image in the app's private registry: it can't be in the repo,
-  and rebuilding it needs a slow download and ten minutes of embedding.
+- **The data is baked into the image** (`Dockerfile.vercel`), downloaded
+  from the GitHub release `movies-1` and checked against its SHA-256. There
+  is nothing to back up, and an instance can stop when idle.
+- **Hosted on Vercel's free plan** as a container, deployed from CI after
+  the tests pass. The CI secret is a deploy hook: it can only start a build
+  of `main`, unlike an account token.
 
 ## How the model was picked
 38 plain descriptions of well-known films, searched among those films and
@@ -62,6 +63,8 @@ run on the full corpus.
 - **Embedding on the server:** no 34 MB download for the visitor, but it
   needs an ONNX runtime dependency, more RAM, and the visitor's text.
 - **A volume for the data:** needed only if the data changed.
+- **Fly.io:** worked out first, but it needs a payment method. Cloudflare's
+  free plan is too small (128 MB of memory); its containers are paid.
 
 ## Consequences and limits
 - The image is linux/amd64, 171 MB. In a container limited to 1 CPU and
@@ -71,5 +74,6 @@ run on the full corpus.
 - The first visit downloads the model (34 MB) from Hugging Face and the
   library from jsDelivr, both pinned. If either is down, the page says the
   model could not be loaded.
-- No per-visitor rate limit: a search costs a few milliseconds, and Fly
-  caps requests in flight. Add one if someone abuses it.
+- No per-visitor rate limit: a search costs a few milliseconds, and the
+  free plan stops the demo rather than billing for overuse. Add one if
+  someone abuses it.

@@ -15,18 +15,19 @@ Format:
 
 <!-- new entries go directly below this line -->
 
-## 2026-12-23 — Deploy the movie demo from CI
-- **What:** a `deploy` job in `ci.yml` builds the demo image and deploys it
-  to Fly.io on every push to `main`, after all tests pass. Off until the
-  repository variable `FLY_DEPLOY` is `true`. Setup in `demo/README.md`.
-- **Why:** the live demo should follow `main` without a manual step.
-  `docs/adr/0016-movie-demo.md`.
+## 2026-12-23 — Deploy the movie demo to Vercel from CI
+- **What:** `Dockerfile.vercel` (demo and data in one image; `./Dockerfile`
+  is the server alone again), `vercel.json`, and a `deploy` job in `ci.yml`
+  that starts a Vercel build of `main` after all tests pass. The data is
+  the GitHub release `movies-1`. Replaces the Fly.io config.
+- **Why:** the live demo should follow `main` without a manual step, on a
+  free plan. `docs/adr/0016-movie-demo.md`.
 
 ## 2026-12-23 — Movie search demo, image publishing, Linux CI
 - **What:**
-  - `demo/` (page, embedding script, Fly.io config) and the `demo` binary
+  - `demo/` (page, embedding script) and the `demo` binary
     in `crates/server`: describe a film, get the closest plots. Serves one
-    bounded search route, not the database API. Dockerfile target `demo`.
+    bounded search route, not the database API.
   - `.github/workflows/image.yml` publishes the server image to ghcr.io
     for amd64 and arm64 on a `v*` tag; CI runs the tests on Linux for both.
   - The image no longer downloads rustfmt and clippy to build.

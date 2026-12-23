@@ -39,34 +39,31 @@ cargo run --release -p server --bin demo -- --data-dir ~/data/Nearpoint/movies/d
 # http://127.0.0.1:7800
 ```
 
-Or as the image that gets deployed, with the data inside it:
+Or as the image that gets deployed, which downloads the prepared data from
+the [movies-1 release](https://github.com/devang47/Nearpoint-DB/releases/tag/movies-1):
 
 ```sh
-docker build --target demo --build-context movies=$HOME/data/Nearpoint/movies/db -t nearpoint-demo .
-docker run --rm -p 127.0.0.1:7800:7700 nearpoint-demo
+docker build -f Dockerfile.vercel -t nearpoint-demo .
+docker run --rm -p 127.0.0.1:7800:80 nearpoint-demo
 ```
 
-## Deploy (Fly.io)
+## Deploy (Vercel)
 
-Every push to `main` deploys to https://nearpoint-demo.fly.dev once the
-tests pass (the `deploy` job in `.github/workflows/ci.yml`). The machine
-stops when idle and starts on the next visit.
+Every push to `main` deploys once the tests pass: the `deploy` job in
+`.github/workflows/ci.yml` calls a Vercel deploy hook, and Vercel builds
+`Dockerfile.vercel`. `vercel.json` turns off Vercel's own deploy on every
+push, which wouldn't wait for the tests.
 
-The data isn't in the repo, so the job takes it from a data-only image in
-the app's private Fly registry. One-time setup, with the data built as
-above and a payment method on the Fly account:
+Set up once, in the Vercel project: framework preset "Container", the
+GitHub repo connected, and a deploy hook for `main` whose URL is the
+repository secret `VERCEL_DEPLOY_HOOK`.
+
+If the data changes, publish it as a new release (`movies-2`) and update
+the URL and checksum in `Dockerfile.vercel`:
 
 ```sh
-flyctl apps create nearpoint-demo
-flyctl auth docker
-printf 'FROM scratch\nCOPY . /\n' | docker build --platform linux/amd64 -f - \
-    -t registry.fly.io/nearpoint-demo:movies-1 ~/data/Nearpoint/movies/db
-docker push registry.fly.io/nearpoint-demo:movies-1
-flyctl tokens create deploy -a nearpoint-demo | gh secret set FLY_API_TOKEN
-gh variable set FLY_DEPLOY --body true
+tar -C ~/data/Nearpoint/movies/db --exclude LOCK -czf movies-db.tar.gz collections
 ```
-
-If the data changes, push it as `movies-2` and update the tag in `ci.yml`.
 
 ## Data licence
 
