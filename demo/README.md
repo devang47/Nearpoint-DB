@@ -1,5 +1,7 @@
 # Movie search demo
 
+Live at <https://nearpoint-demo.vercel.app>.
+
 Describe a movie in your own words; the page shows the films whose plots
 are closest in meaning. Design and reasons: `docs/adr/0016-movie-demo.md`.
 

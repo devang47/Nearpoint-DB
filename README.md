@@ -83,14 +83,16 @@ Or in a container, on Linux or any machine with Docker (slower than the
 numbers above, which are native Apple Silicon builds; ADR 0015):
 
 ```sh
-docker build -t nearpoint .
-docker run -p 127.0.0.1:7700:7700 -v nearpoint:/data nearpoint
+docker run -p 127.0.0.1:7700:7700 -v nearpoint:/data ghcr.io/devang47/nearpoint-db
 ```
+
+`docker build -t nearpoint .` builds the same image from source.
 
 Every endpoint, flag and error is in [`docs/api.md`](docs/api.md);
 filters in [`docs/filters.md`](docs/filters.md). A stdlib-only Python
 client is in `clients/python/`. [`demo/`](demo/README.md) is a small website
-on top of it: describe a movie, get the closest plots.
+on top of it, live at <https://nearpoint-demo.vercel.app>: describe a
+movie, get the closest plots.
 
 ### Benchmarks
 

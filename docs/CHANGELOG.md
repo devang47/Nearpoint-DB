@@ -19,7 +19,8 @@ Format:
 - **What:** `Dockerfile.vercel` (demo and data in one image; `./Dockerfile`
   is the server alone again), `vercel.json`, and a `deploy` job in `ci.yml`
   that starts a Vercel build of `main` after all tests pass. The data is
-  the GitHub release `movies-1`. Replaces the Fly.io config.
+  the GitHub release `movies-1`. Replaces the Fly.io config. README links
+  the live demo and the published server image.
 - **Why:** the live demo should follow `main` without a manual step, on a
   free plan. `docs/adr/0016-movie-demo.md`.
 
