@@ -25,6 +25,9 @@ data is the CMU Movie Summary Corpus (42,306 plots, CC BY-SA).
   phys_footprint on the Mac) for the same results, and 205 MB on disk.
 - **The data is baked into the image** (Dockerfile target `demo`). There
   is nothing to back up, and a machine can stop when idle.
+- **CI deploys `main` to Fly.io after the tests pass.** The data comes from
+  a data-only image in the app's private registry: it can't be in the repo,
+  and rebuilding it needs a slow download and ten minutes of embedding.
 
 ## How the model was picked
 38 plain descriptions of well-known films, searched among those films and

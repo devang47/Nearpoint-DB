@@ -15,6 +15,13 @@ Format:
 
 <!-- new entries go directly below this line -->
 
+## 2026-12-23 — Deploy the movie demo from CI
+- **What:** a `deploy` job in `ci.yml` builds the demo image and deploys it
+  to Fly.io on every push to `main`, after all tests pass. Off until the
+  repository variable `FLY_DEPLOY` is `true`. Setup in `demo/README.md`.
+- **Why:** the live demo should follow `main` without a manual step.
+  `docs/adr/0016-movie-demo.md`.
+
 ## 2026-12-23 — Movie search demo, image publishing, Linux CI
 - **What:**
   - `demo/` (page, embedding script, Fly.io config) and the `demo` binary

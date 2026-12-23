@@ -48,17 +48,25 @@ docker run --rm -p 127.0.0.1:7800:7700 nearpoint-demo
 
 ## Deploy (Fly.io)
 
-The machine stops when idle and starts on the next visit. Pick an app name
-and a region:
+Every push to `main` deploys to https://nearpoint-demo.fly.dev once the
+tests pass (the `deploy` job in `.github/workflows/ci.yml`). The machine
+stops when idle and starts on the next visit.
+
+The data isn't in the repo, so the job takes it from a data-only image in
+the app's private Fly registry. One-time setup, with the data built as
+above and a payment method on the Fly account:
 
 ```sh
-APP=nearpoint-demo REGION=iad
-flyctl apps create $APP
-docker build --platform linux/amd64 --target demo --build-context movies=$HOME/data/Nearpoint/movies/db \
-    -t registry.fly.io/$APP .
-flyctl auth docker && docker push registry.fly.io/$APP
-flyctl deploy -c demo/fly.toml -a $APP --primary-region $REGION --image registry.fly.io/$APP --ha=false
+flyctl apps create nearpoint-demo
+flyctl auth docker
+printf 'FROM scratch\nCOPY . /\n' | docker build --platform linux/amd64 -f - \
+    -t registry.fly.io/nearpoint-demo:movies-1 ~/data/Nearpoint/movies/db
+docker push registry.fly.io/nearpoint-demo:movies-1
+flyctl tokens create deploy -a nearpoint-demo | gh secret set FLY_API_TOKEN
+gh variable set FLY_DEPLOY --body true
 ```
+
+If the data changes, push it as `movies-2` and update the tag in `ci.yml`.
 
 ## Data licence
 

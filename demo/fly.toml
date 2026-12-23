@@ -1,5 +1,7 @@
-# fly deploy settings; demo/README.md has the command. The data is inside
-# the image, so there is no volume and a stopped machine loses nothing.
+# Used by the deploy job in .github/workflows/ci.yml. The data is inside the
+# image, so there is no volume and a stopped machine loses nothing.
+app = "nearpoint-demo"
+primary_region = "iad"
 
 [http_service]
 internal_port = 7700
