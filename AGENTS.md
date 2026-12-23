@@ -31,8 +31,9 @@ The roadmap lives in `docs/PLAN.md`. Always check it before starting work.
 - `crates/index`    `Index` trait; flat, HNSW, IVF-PQ implementations
 - `crates/storage`  WAL, segment file format, mmap, checksums
 - `crates/engine`   collections, segments, compaction, deletes, filters
-- `crates/server`   axum HTTP API
+- `crates/server`   axum HTTP API; the `demo` binary (ADR 0016)
 - `crates/bench`    recall/latency harness, dataset loaders
+- `demo/`           movie search demo: page, embedding script, data steps
 - `tools/`          dataset downloader (curl + tar), streaming 1B builder
 
 ## Conventions
@@ -49,6 +50,7 @@ The roadmap lives in `docs/PLAN.md`. Always check it before starting work.
   Versions live in the root `Cargo.toml` `[workspace.dependencies]`;
   crates use `dep.workspace = true`. Ask before adding anything else.
   Tools use the system `curl`/`tar` instead of an HTTP client crate.
+  `demo/` alone uses npm, for `@huggingface/transformers`.
 - `unsafe` only in `kernels` and `storage`, each block with a
   `// SAFETY:` comment (both enforced by workspace lints). Every SIMD
   kernel has a scalar reference implementation and a proptest comparing

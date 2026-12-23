@@ -1,0 +1,7 @@
+*
+!Cargo.toml
+!Cargo.lock
+!clippy.toml
+!crates
+!demo/index.html
+**/.DS_Store

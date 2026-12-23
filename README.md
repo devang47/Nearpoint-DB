@@ -54,7 +54,7 @@ read-only "billion mode" serves 1B vectors from the same machine.
 
 The ANN algorithms (HNSW, k-means, PQ, IVF, fast-scan) and the SIMD
 distance kernels are written by hand; no vector-search crates. Design
-decisions are in [`docs/adr/`](docs/adr/) (14 ADRs), every on-disk format
+decisions are in [`docs/adr/`](docs/adr/) (15 ADRs), every on-disk format
 in [`docs/formats/`](docs/formats/) (versioned, magic + CRC32).
 
 ## Quickstart
@@ -79,9 +79,20 @@ curl -XPOST $B/collections/demo/search -H 'content-type: application/json' \
 curl $B/metrics
 ```
 
+Or in a container, on Linux or any machine with Docker (slower than the
+numbers above, which are native Apple Silicon builds; ADR 0015):
+
+```sh
+docker run -p 127.0.0.1:7700:7700 -v nearpoint:/data ghcr.io/devang47/nearpoint-db
+```
+
+`docker build -t nearpoint .` builds the same image from source.
+
 Every endpoint, flag and error is in [`docs/api.md`](docs/api.md);
 filters in [`docs/filters.md`](docs/filters.md). A stdlib-only Python
-client is in `clients/python/`.
+client is in `clients/python/`. [`demo/`](demo/README.md) is a small website
+on top of it, live at <https://nearpoint-demo.vercel.app>: describe a
+movie, get the closest plots.
 
 ### Benchmarks
 
@@ -121,7 +132,8 @@ design.
 | `crates/index` | `Index` trait; flat, HNSW, IVF-PQ, billion mode |
 | `crates/storage` | WAL, segment and billion file formats, mmap, checksums |
 | `crates/engine` | collections, segments, compaction, deletes, filters |
-| `crates/server` | HTTP API binary; `loadtest` and `bigload` |
+| `crates/server` | HTTP API binary; `loadtest`, `bigload` and `demo` |
+| `demo/` | movie search demo: page, embedding script, data steps |
 | `crates/bench` | recall/latency harness, dataset loaders, `billion` tool |
 | `clients/python` | stdlib-only client |
 | `tools/` | dataset downloader, streaming 1B build |

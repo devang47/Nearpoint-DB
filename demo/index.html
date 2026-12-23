@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nearpoint movie search</title>
+<meta name="description" content="Describe a movie in your own words and find the closest plots. A small demo of the Nearpoint vector database.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='none' stroke='%23c2410c' stroke-width='2'/%3E%3Ccircle cx='8' cy='8' r='2' fill='%23c2410c'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#fbfaf8, #161514);
+    --card: light-dark(#fff, #201e1d);
+    --text: light-dark(#1f1c1a, #ece8e4);
+    --muted: light-dark(#655e58, #a8a09a);
+    --line: light-dark(#e3ded8, #37332f);
+    --accent: light-dark(#b93c0b, #ff9466);
+    --on-accent: light-dark(#fff, #1f1c1a);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0 auto; max-width: 44rem; padding: clamp(2rem, 8vh, 5rem) 1rem 3rem;
+    background: var(--bg); color: var(--text);
+    font: 1rem/1.55 system-ui, sans-serif;
+  }
+  h1 { margin: 0 0 .5rem; font-size: clamp(1.7rem, 6vw, 2.4rem); line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
+  p { margin: 0 0 1rem; text-wrap: pretty; }
+  a { color: var(--accent); text-underline-offset: .15em; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  form { display: flex; gap: .5rem; margin: 1.5rem 0 .75rem; }
+  input, button { font: inherit; border-radius: .6rem; min-height: 3rem; }
+  input { flex: 1; min-width: 0; padding: 0 1rem; border: 1px solid var(--muted); background: var(--card); color: inherit; }
+  button { cursor: pointer; border: 1px solid var(--line); background: var(--card); color: inherit; }
+  form button { padding: 0 1.25rem; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  #examples { display: flex; flex-wrap: wrap; gap: .5rem; }
+  #examples button { min-height: 2.25rem; padding: .2rem .8rem; border-radius: 2rem; font-size: .9rem; }
+  #examples button:hover { border-color: var(--accent); }
+  #status { min-height: 3.2rem; margin: 1.25rem 0 .75rem; color: var(--muted); font-size: .95rem; font-variant-numeric: tabular-nums; }
+  #status b { color: var(--text); }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+  li { padding: 1rem 1.1rem; background: var(--card); border: 1px solid var(--line); border-radius: .8rem; overflow-wrap: anywhere; }
+  h2 { margin: 0; font-size: 1.1rem; line-height: 1.35; }
+  h2 span, .genres { color: var(--muted); font-weight: 400; }
+  .genres { font-size: .85rem; margin: .1rem 0 .4rem; }
+  li p:last-child { margin: 0; font-size: .95rem; }
+  footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Describe a movie, find it by meaning</h1>
+  <p>Type what happens in it. The words don't have to match the plot.</p>
+  <form id="form" role="search">
+    <input id="q" type="search" maxlength="300" required autocomplete="off" enterkeyhint="search"
+           aria-label="Describe a movie" placeholder="a movie about a lonely robot">
+    <button>Search</button>
+  </form>
+  <div id="examples">
+    <button type="button">a movie about a lonely robot</button>
+    <button type="button">a man relives the same day over and over</button>
+    <button type="button">zombies in a shopping mall</button>
+    <button type="button">a rat who wants to be a chef</button>
+  </div>
+  <p id="status" role="status"></p>
+  <ol id="results"></ol>
+</main>
+<footer>
+  <p>Your browser turns the text into a vector with a small language model and
+    sends only that vector. <a href="https://github.com/devang47/Nearpoint-DB">Nearpoint</a>,
+    a vector database written in Rust, then finds the plot passages with the closest vectors.</p>
+  <p>This is a small sample on a small server, not a benchmark. The 100 million
+    and 1 billion vector runs, measured on a Mac mini, are in
+    <a href="https://github.com/devang47/Nearpoint-DB/blob/main/docs/RESULTS.md">the results log</a>.</p>
+  <p>Data: <a href="https://www.cs.cmu.edu/~ark/personas/">CMU Movie Summary Corpus</a>
+    (Bamman, O'Connor and Smith, 2013). The plots come from Wikipedia; this page shows excerpts, under
+    <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA</a>. Each title links to its article.</p>
+</footer>
+<script type="module">
+  // Must match demo/embed.mjs: vectors from another model or revision aren't comparable.
+  const LIB = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
+  const MODEL = "Xenova/gte-small";
+  const REVISION = "5927d1727bb12db490052a1b33265ad78058de08";
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, text, cls) => {
+    const e = document.createElement(tag);
+    e.textContent = text ?? "";
+    if (cls) e.className = cls;
+    return e;
+  };
+  const say = (...parts) => $("status").replaceChildren(...parts);
+
+  let latest = 0; // the newest search; older ones must not overwrite it
+  let progress = "";
+
+  const model = (async () => {
+    const { pipeline } = await import(LIB);
+    return pipeline("feature-extraction", MODEL, {
+      dtype: "q8", device: "wasm", revision: REVISION,
+      progress_callback: (p) => {
+        if (p.status === "progress" && p.file.endsWith(".onnx") && p.total) {
+          progress = ` ${Math.round((100 * p.loaded) / p.total)}%`;
+          if (latest) loading();
+        }
+      },
+    });
+  })();
+  let ready = false;
+  model.then(() => { ready = true; }, () => {}); // `search` reports a failure
+  const loading = () => { if (!ready) say(`Loading the language model (34 MB, first visit only)…${progress}`); };
+
+  async function search(text) {
+    const mine = ++latest;
+    history.replaceState(null, "", "#" + encodeURIComponent(text)); // a fragment: never sent to the server
+    loading();
+    try {
+      const embed = await model.catch(() => {
+        throw new Error("The language model could not be loaded. Check your connection, then reload the page.");
+      });
+      if (mine !== latest) return;
+      const t0 = performance.now();
+      const { data } = await embed(text, { pooling: "mean", normalize: true });
+      const t1 = performance.now();
+      const r = await fetch("search", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ vector: Array.from(data) }),
+      }).catch(() => null);
+      if (!r?.ok) throw new Error("The search server didn't answer. Try again in a moment.");
+      const reply = await r.json();
+      const t2 = performance.now();
+      if (mine !== latest) return;
+      say(el("b", `${reply.passages.toLocaleString("en")} passages from 42,000 movies searched in ${reply.search_ms.toFixed(2)} ms.`),
+        ` Embedding your text took ${Math.round(t1 - t0)} ms in this browser, and the trip to the server and back ${Math.round(t2 - t1)} ms.`);
+      $("results").replaceChildren(...reply.hits.map(({ wikipedia_id, movie }) => {
+        const li = el("li"), h = el("h2"), a = el("a", movie.title);
+        a.href = `https://en.wikipedia.org/?curid=${wikipedia_id}`;
+        h.append(a);
+        if (movie.year) h.append(el("span", ` (${movie.year})`));
+        li.append(h, el("p", (movie.genres ?? []).slice(0, 4).join(", "), "genres"), el("p", movie.passage.replace(/ ([,.;:])/g, "$1")));
+        return li;
+      }));
+    } catch (e) {
+      if (mine === latest) say(e.message);
+    }
+  }
+
+  $("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = $("q").value.trim();
+    if (text) search(text);
+  });
+  $("examples").addEventListener("click", (e) => {
+    if (e.target.tagName !== "BUTTON") return;
+    $("q").value = e.target.textContent;
+    search($("q").value);
+  });
+  let shared = "";
+  try { shared = decodeURIComponent(location.hash.slice(1)).trim().slice(0, 300); } catch { /* malformed link */ }
+  if (shared) { $("q").value = shared; search(shared); }
+</script>
+</body>
+</html>

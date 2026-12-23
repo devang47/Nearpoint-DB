@@ -1,0 +1,44 @@
+# Publishes the server image to ghcr.io for amd64 and arm64: on a version
+# tag (v0.1.0 -> :0.1.0 and :latest), or by hand (:edge).
+name: image
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+env:
+  IMAGE: ghcr.io/devang47/nearpoint-db
+jobs:
+  build:
+    strategy:
+      matrix:
+        # Native runners: compiling Rust under emulation is far slower.
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t "$IMAGE:$GITHUB_SHA-${{ matrix.arch }}" .
+      - name: Smoke test
+        run: |
+          docker run -d --name np -p 127.0.0.1:7700:7700 "$IMAGE:$GITHUB_SHA-${{ matrix.arch }}"
+          for _ in $(seq 50); do curl -sf localhost:7700/health && break; sleep 0.2; done
+          curl -sf localhost:7700/health # the tests skip, not fail, without a server
+          python3 clients/python/test_nearpoint.py -v
+      - run: echo "${{ github.token }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - run: docker push "$IMAGE:$GITHUB_SHA-${{ matrix.arch }}"
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "${{ github.token }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Join both architectures under one tag
+        run: |
+          tags=(-t "$IMAGE:edge")
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tags=(-t "$IMAGE:${GITHUB_REF_NAME#v}" -t "$IMAGE:latest")
+          fi
+          docker buildx imagetools create "${tags[@]}" "$IMAGE:$GITHUB_SHA-amd64" "$IMAGE:$GITHUB_SHA-arm64"

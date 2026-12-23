@@ -15,6 +15,36 @@ Format:
 
 <!-- new entries go directly below this line -->
 
+## 2026-12-23 — Deploy the movie demo to Vercel from CI
+- **What:** `Dockerfile.vercel` (demo and data in one image; `./Dockerfile`
+  is the server alone again), `vercel.json`, and a `deploy` job in `ci.yml`
+  that starts a Vercel build of `main` after all tests pass. The data is
+  the GitHub release `movies-1`. Replaces the Fly.io config. README links
+  the live demo and the published server image.
+- **Why:** the live demo should follow `main` without a manual step, on a
+  free plan. `docs/adr/0016-movie-demo.md`.
+
+## 2026-12-23 — Movie search demo, image publishing, Linux CI
+- **What:**
+  - `demo/` (page, embedding script) and the `demo` binary
+    in `crates/server`: describe a film, get the closest plots. Serves one
+    bounded search route, not the database API.
+  - `.github/workflows/image.yml` publishes the server image to ghcr.io
+    for amd64 and arm64 on a `v*` tag; CI runs the tests on Linux for both.
+  - The image no longer downloads rustfmt and clippy to build.
+  - `cargo run -p server` works again (`default-run`): with several
+    binaries in the crate, the documented command failed.
+- **Why:** let readers try Nearpoint without a Mac or a Rust toolchain.
+  `docs/adr/0016-movie-demo.md`. All tests pass on Linux arm64 and amd64
+  (emulated), and the Python client's tests pass against both images.
+
+## 2026-12-23 — Linux build and container image
+- **What:** Linux versions of the `storage::sys` memory calls (from
+  `/proc/self/status`), a `Dockerfile` and `.dockerignore` for the server,
+  README and docs/api.md notes.
+- **Why:** the server only compiled on macOS, so trying it needed an Apple
+  Silicon Mac and a Rust toolchain. `docs/adr/0015-linux-container.md`.
+
 ## 2026-11-02 — Pre-publish review, part 2: the remaining findings
 - **What:**
   - storage: one copy of `le_u32`/`le_u64`, `sync_dir`, `tmp_path` and

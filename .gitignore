@@ -9,3 +9,5 @@
 *.u8bin
 *.ibin
 __pycache__/
+node_modules
+.vercel

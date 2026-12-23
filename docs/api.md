@@ -18,6 +18,9 @@ cargo run --release -p server -- --data-dir ~/data/Nearpoint/db
 | `--build-threads` | `NEARPOINT_BUILD_THREADS` | `0` | threads for background index builds and compaction; 0 = half the cores, so builds don't starve searches |
 | `--memory-limit-mib` | `NEARPOINT_MEMORY_LIMIT_MIB` | `0` | upserts get `503` while the process's phys_footprint is above this many MiB (0 = no limit); searches, gets and deletes still run (ADR 0013) |
 
+On Linux "phys_footprint" is anonymous memory (`RssAnon + VmSwap`) and
+its peak is the peak RSS (ADR 0015).
+
 There is no authentication or TLS: anyone who can reach the port can
 read, write and drop every collection, and `attach_billion` moves a
 server-side directory of their choosing. Keep it on loopback (the

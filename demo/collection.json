@@ -1,0 +1,8 @@
+{
+  "dim": 384,
+  "metric": "cosine",
+  "schema": { "title": "keyword", "year": "int", "genres": "keyword_list", "passage": "keyword" },
+  "seal_rows": 1000000,
+  "ivf_rows": 100000,
+  "exact_vectors": false
+}
