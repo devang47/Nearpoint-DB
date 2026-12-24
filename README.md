@@ -144,3 +144,8 @@ design.
 Read [`AGENTS.md`](AGENTS.md) first. It covers the hardware limits, the
 allowed dependencies, the `unsafe` and error-handling rules, and the
 per-task workflow.
+
+## License
+
+[MIT](LICENSE). The demo's movie data is CC BY-SA; see
+[`demo/README.md`](demo/README.md#data-licence).

@@ -15,6 +15,12 @@ Format:
 
 <!-- new entries go directly below this line -->
 
+## 2026-12-24 — MIT license
+- **What:** `LICENSE` (MIT) and a License section in the README, which
+  points to the separate CC BY-SA licence of the demo's movie data.
+- **Why:** the repo is public but had no license, so nobody could legally
+  reuse the code.
+
 ## 2026-12-23 — Deploy the movie demo to Vercel from CI
 - **What:** `Dockerfile.vercel` (demo and data in one image; `./Dockerfile`
   is the server alone again), `vercel.json`, and a `deploy` job in `ci.yml`
